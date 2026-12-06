@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local run artifacts
+outputs/
+out/
+*.log
+manifest.json
+
+# OS noise
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Never commit secrets or local ComfyUI configuration
+.env
+*.key
+*.pem
+extra_model_paths.yaml
