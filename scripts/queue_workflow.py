@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -137,12 +138,20 @@ class Comfy:
 
 
 def discover_backend(explicit: str | None) -> Comfy:
-    candidates = [explicit] if explicit else []
-    candidates += [f"http://127.0.0.1:{port}" for port in DEFAULT_PORTS]
+    candidates: list[str] = []
+    if explicit:
+        candidates.append(explicit)
+    if os.environ.get("COMFYUI_URL"):
+        candidates.append(os.environ["COMFYUI_URL"])
+    candidates.extend(f"http://127.0.0.1:{port}" for port in DEFAULT_PORTS)
+
+    seen: set[str] = set()
     for candidate in candidates:
-        if not candidate:
+        url = candidate.rstrip("/")
+        if not url or url in seen:
             continue
-        client = Comfy(candidate, timeout=15.0)
+        seen.add(url)
+        client = Comfy(url, timeout=15.0)
         if client.online():
             return client
     raise SystemExit(
@@ -246,7 +255,11 @@ def main(argv: list[str] | None = None) -> int:
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument("workflow", type=Path, help="API-format workflow JSON.")
-    parser.add_argument("--url", default=None, help="ComfyUI base URL.")
+    parser.add_argument(
+        "--url",
+        default=None,
+        help="ComfyUI base URL. Defaults to COMFYUI_URL, then 127.0.0.1:8000 and :8188.",
+    )
     parser.add_argument(
         "--set",
         action="append",

@@ -65,7 +65,7 @@ Text-to-image with the diffusion model loaded as **GGUF Q8_0** via `UnetLoaderGG
 Two behaviors worth knowing, and both are documented inside the workflow as notes:
 
 - **CFG must stay at 1.0.** Qwen-Image 2.1 is distilled; raising CFG burns the image instead of strengthening the prompt, and the negative prompt has no effect at CFG 1.0.
-- The `Reference image switch` turns the graph into to reference-guided generation: the loaded image is passed to the text encoder as a depth reference and the sampler takes its latent size from the reference instead of `EmptyLatentImage`. With the switch off it is pure text-to-image.
+- The `Reference image switch` turns the graph into reference-guided generation: the loaded image is passed to the text encoder as a depth reference and the sampler takes its latent size from the reference instead of `EmptyLatentImage`. With the switch off it is pure text-to-image.
 
 ### 2. `qwen-image-2.1-turbo-6step-edit.json` — 6-step INT8 pipeline
 
@@ -205,13 +205,22 @@ cd comfyui-low-vram-workflows
 python scripts/validate_workflow.py workflows/qwen-image-2.1-gguf-t2i.json --models-dir "C:/path/to/ComfyUI/models"
 ```
 
-## Goals with Grok for Builders
+## Agent-Driven Workflow Goals
 
-The long-term goal is to close the loop between reasoning and generation:
+The long-term goal is to close the loop between coding/reasoning agents and local image generation:
 
-1. **Prompt → workflow.** Grok inspects a workflow's API JSON, selects the pipeline (Qwen GGUF, Qwen turbo, Flux Schnell), and emits validated parameter changes instead of free-form prompts that fail at queue time.
-2. **Benchmarking against local models.** Run the same prompt and seed through Grok and through the local 8 GB stack, and record latency, VRAM and output quality under identical conditions.
-3. **Agent-driven iteration.** A code agent modifies a workflow, `validate_workflow.py` rejects broken graphs, `queue_workflow.py` runs the valid ones, and the results feed back into the next iteration — with `vram_cleanup.py` keeping the GPU usable between runs.
+1. **Prompt → workflow.** An agent inspects a workflow's API JSON, selects the pipeline (Qwen GGUF, Qwen turbo, Flux Schnell), and emits validated parameter changes instead of free-form edits that fail at queue time.
+2. **Reproducible local benchmarking.** Run the same prompt, resolution, and seed across local 8 GB pipelines and record wall time, peak VRAM, and output quality under identical conditions (see [`docs/benchmark-methodology.md`](docs/benchmark-methodology.md)).
+3. **Closed-loop iteration.** A code agent modifies a workflow, `validate_workflow.py` rejects broken graphs before queueing, `queue_workflow.py` executes valid runs and writes `manifest.json`, and `vram_cleanup.py` keeps the GPU usable between runs.
+
+## Testing
+
+Validate all shipped workflows and run the standard-library test suite (no external dependencies required):
+
+```bash
+python scripts/validate_workflow.py workflows/*.json
+python -m unittest discover -s tests -v
+```
 
 ## Notes and limitations
 
@@ -220,6 +229,11 @@ The long-term goal is to close the loop between reasoning and generation:
 - `qwen_image_2.1_int8_convrot` and the `qwen3vl` encoders are community quantizations. Their quality is close to, but not identical to, the fp16 originals.
 - No API keys, tokens or personal paths are stored in this repository. Model weights are not redistributed.
 - These pipelines are tuned for 8 GB. On a larger card, raise resolution and step count before changing quantization.
+
+## Contributing & Security
+
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for workflow validation checks, testing, and pull request guidelines.
+- See [SECURITY.md](SECURITY.md) for vulnerability reporting and local endpoint safety notes.
 
 ## License
 
